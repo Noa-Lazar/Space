@@ -1,6 +1,69 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 
 const SUGGESTIONS = ['Black Hole', 'Nebula', 'Dark Matter', 'Neutron Star', 'Milky Way', 'Exoplanet'];
+
+function useSpaceAmbient() {
+  const ctxRef = useRef(null);
+  const nodesRef = useRef([]);
+  const [playing, setPlaying] = useState(false);
+
+  const stop = useCallback(() => {
+    nodesRef.current.forEach(n => { try { n.stop(); } catch {} });
+    nodesRef.current = [];
+    if (ctxRef.current) { ctxRef.current.close(); ctxRef.current = null; }
+    setPlaying(false);
+  }, []);
+
+  const start = useCallback(() => {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctxRef.current = ctx;
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0, ctx.currentTime);
+    master.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 3);
+    master.connect(ctx.destination);
+
+    // Layers: deep drone, mid pad, high shimmer
+    const layers = [
+      { freq: 55,  type: 'sine',     gain: 0.6, lfoRate: 0.05, lfoDepth: 2  },
+      { freq: 110, type: 'sine',     gain: 0.35, lfoRate: 0.07, lfoDepth: 3  },
+      { freq: 220, type: 'triangle', gain: 0.2, lfoRate: 0.11, lfoDepth: 5  },
+      { freq: 330, type: 'sine',     gain: 0.1, lfoRate: 0.03, lfoDepth: 1.5 },
+    ];
+
+    layers.forEach(({ freq, type, gain, lfoRate, lfoDepth }) => {
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.value = freq;
+      gainNode.gain.value = gain;
+      lfo.frequency.value = lfoRate;
+      lfoGain.gain.value = lfoDepth;
+
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      osc.connect(gainNode);
+      gainNode.connect(master);
+
+      lfo.start();
+      osc.start();
+      nodesRef.current.push(osc, lfo);
+    });
+
+    setPlaying(true);
+  }, []);
+
+  const toggle = useCallback(() => {
+    if (playing) stop(); else start();
+  }, [playing, start, stop]);
+
+  useEffect(() => () => stop(), [stop]);
+
+  return { playing, toggle };
+}
 
 export default function App() {
   const [term, setTerm] = useState('');
@@ -9,6 +72,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState('');
   const inputRef = useRef(null);
+  const { playing, toggle: toggleMusic } = useSpaceAmbient();
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -62,6 +126,15 @@ export default function App() {
       <div className="stars" aria-hidden="true" />
       <div className="stars2" aria-hidden="true" />
       <div className="stars3" aria-hidden="true" />
+
+      <button
+        className={`music-btn ${playing ? 'music-btn--on' : ''}`}
+        onClick={toggleMusic}
+        aria-label={playing ? 'Stop ambient music' : 'Play ambient music'}
+        title={playing ? 'Stop ambient music' : 'Play ambient music'}
+      >
+        {playing ? '🔊' : '🔇'}
+      </button>
 
       <main className="container">
         <header className="header">

@@ -9,7 +9,6 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
-
 const client = new Anthropic.default({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const SYSTEM_PROMPT =
@@ -36,7 +35,7 @@ app.post('/api/explain', async (req, res) => {
 
   try {
     const message = await client.messages.create({
-      model: 'claude-3-haiku',
+      model: 'claude-haiku-4-5',
       max_tokens: 512,
       system: SYSTEM_PROMPT,
       messages: [

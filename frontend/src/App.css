@@ -401,6 +401,39 @@ body {
   font-size: 0.8125rem;
 }
 
+/* ─── Music Button ─────────────────────────────────────────────────────────── */
+.music-btn {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  z-index: 10;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  font-size: 1.25rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+  color: var(--text-secondary);
+}
+
+.music-btn:hover {
+  border-color: var(--border-glow);
+  box-shadow: 0 0 16px var(--accent-glow);
+  transform: scale(1.08);
+}
+
+.music-btn--on {
+  border-color: var(--border-glow);
+  box-shadow: 0 0 12px var(--accent-glow);
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
 /* ─── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 540px) {
   .container {
