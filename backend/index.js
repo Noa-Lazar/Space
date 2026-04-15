@@ -63,6 +63,58 @@ app.post('/api/explain', async (req, res) => {
   }
 });
 
+const QUIZ_SYSTEM_PROMPT =
+  'You are a space quiz generator. Generate a unique multiple-choice question about astronomy or space science. ' +
+  'Vary the topics widely: planets, stars, galaxies, black holes, missions, astronauts, physics, moons, comets, etc. ' +
+  'Return ONLY a valid JSON object — no markdown, no explanation, no extra text — in exactly this shape: ' +
+  '{"question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"One sentence why the answer is correct."}';
+
+app.post('/api/quiz', async (req, res) => {
+  try {
+    const message = await client.messages.create({
+      model: 'claude-haiku-4-5',
+      max_tokens: 300,
+      system: QUIZ_SYSTEM_PROMPT,
+      messages: [
+        {
+          role: 'user',
+          content: 'Generate a space quiz question.',
+        },
+      ],
+    });
+
+    let raw = message.content[0]?.text ?? '';
+    // Strip markdown code fences if Claude wraps the JSON
+    raw = raw.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
+
+    const parsed = JSON.parse(raw);
+
+    if (
+      typeof parsed.question !== 'string' ||
+      !Array.isArray(parsed.options) ||
+      parsed.options.length !== 4 ||
+      typeof parsed.correctIndex !== 'number' ||
+      parsed.correctIndex < 0 ||
+      parsed.correctIndex > 3
+    ) {
+      throw new Error('Unexpected JSON shape from model');
+    }
+
+    res.json(parsed);
+  } catch (error) {
+    console.error('Quiz API error:', error.message);
+
+    if (error.status === 401) {
+      return res.status(500).json({ error: 'Invalid API key. Please check your .env file.' });
+    }
+    if (error.status === 429) {
+      return res.status(429).json({ error: 'Rate limit reached. Please wait a moment and try again.' });
+    }
+
+    res.status(500).json({ error: 'Could not generate a quiz question. Please try again.' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Space backend running on http://localhost:${PORT}`);
 });
